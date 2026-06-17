@@ -3,52 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>lobo.studio — Fractional CTO Team</title>
+  <title>lobo.studio — Fractional CTO Studio</title>
+  <meta name="description" content="A pack of senior technical leaders, embedded inside your company. Hands-on, decisive, and only for as long as you need us.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="lobo.studio — Fractional CTO Studio">
+  <meta property="og:description" content="A pack of senior technical leaders, embedded inside your company.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://lobo.studio">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fraunces: characterful display serif. Space Mono fallback avoided — using JetBrains Mono for refined meta type -->
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Custom cursor -->
+  <div class="cursor" data-cursor aria-hidden="true">
+    <div class="cursor__ring"></div>
+    <div class="cursor__dot"></div>
+  </div>
+
   <div class="root" data-root>
-    <!-- Atmospheric embers -->
-    <canvas class="embers" data-embers></canvas>
+    <!-- Aurora / starfield canvas -->
+    <canvas class="aurora" data-aurora aria-hidden="true"></canvas>
 
-    <!-- Cursor light / glow -->
-    <div class="glow" data-glow></div>
+    <!-- Moonlight beam that tracks the cursor -->
+    <div class="moon" data-moon aria-hidden="true"></div>
 
-    <!-- Vignette -->
-    <div class="vignette"></div>
+    <!-- Vignette + grain -->
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
 
     <!-- Content -->
-    <div class="container">
+    <div class="frame">
+
       <!-- Header -->
-      <header class="header">
-        <a href="#" class="logo">lobo.studio</a>
+      <header class="masthead" data-reveal>
+        <a href="#" class="brand">
+          <span class="brand__glyph" aria-hidden="true">◐</span>
+          <span class="brand__name">lobo<span class="brand__dot">.</span>studio</span>
+        </a>
         <div class="status">
-          <span class="pulse-dot"></span>
-          <span class="status-text">Available for Q3 2026</span>
+          <span class="status__dot"></span>
+          <span class="status__label">Available — Q3 2026</span>
         </div>
       </header>
 
       <!-- Hero -->
       <main class="hero">
-        <p class="eyebrow">Fractional CTO Studio</p>
+        <p class="eyebrow" data-reveal>
+          <span class="eyebrow__line"></span>
+          Fractional CTO Studio
+        </p>
 
         <!-- Light-revealed wordmark -->
-        <div class="wordmark" data-word>
-          <span class="wordmark-outline">lobo.studio</span>
-          <span class="wordmark-glow" aria-hidden="true">lobo.studio</span>
-        </div>
+        <h1 class="wordmark" data-word data-reveal>
+          <span class="wordmark__base" aria-hidden="true">lobo.studio</span>
+          <span class="wordmark__lit" aria-hidden="true">lobo.studio</span>
+          <span class="sr-only">lobo.studio</span>
+        </h1>
 
-        <p class="tagline">A team of senior technical leaders, embedded inside your company — hands-on, decisive, and only for as long as you need us.</p>
+        <div class="lede" data-reveal>
+          <p class="lede__text">
+            A pack of senior technical leaders, embedded inside your company —
+            <em>hands-on, decisive,</em> and only for as long as you need us.
+          </p>
+        </div>
       </main>
 
       <!-- Footer / CTA -->
-      <footer class="footer">
-        <a href="mailto:hello@lobo.studio" class="cta">
-          <span>hello@lobo.studio</span>
-          <span class="arrow">→</span>
+      <footer class="ledger" data-reveal>
+        <a href="mailto:hello@lobo.studio" class="contact">
+          <span class="contact__meta">Start a conversation</span>
+          <span class="contact__addr">
+            hello@lobo.studio
+            <svg class="contact__arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
         </a>
-        <span class="copyright">Remote · Worldwide · © 2026</span>
+        <dl class="coords">
+          <div class="coords__row"><dt>Mode</dt><dd>Remote</dd></div>
+          <div class="coords__row"><dt>Reach</dt><dd>Worldwide</dd></div>
+          <div class="coords__row"><dt>Year</dt><dd>© 2026</dd></div>
+        </dl>
       </footer>
+
     </div>
   </div>
 

@@ -1,167 +1,172 @@
-class LoboStudio {
-  constructor() {
-    this.root = document.querySelector('[data-root]');
-    this.wordmark = this.root.querySelector('[data-word]');
-    this.glow = this.root.querySelector('[data-glow]');
-    this.canvas = this.root.querySelector('[data-embers]');
+/* ============================================================
+   lobo.studio — interaction layer
+   • Custom cursor with magnetic hover states
+   • Aurora / drifting starfield (canvas)
+   • Moonlight beam that lerps toward the cursor
+   • Idle "searching" drift across the wordmark
+   • Orchestrated entrance
+   ============================================================ */
 
-    this.userMoved = false;
-    this.t = 0;
-    this.particles = [];
-    this.ctx = this.canvas?.getContext('2d');
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+(() => {
+  'use strict';
 
-    this.init();
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+  const root   = document.querySelector('[data-root]');
+  const word   = document.querySelector('[data-word]');
+  const moon   = document.querySelector('[data-moon]');
+  const canvas = document.querySelector('[data-aurora]');
+  const cursor = document.querySelector('[data-cursor]');
+  if (!root) return;
+
+  /* ---------- Entrance ---------- */
+  requestAnimationFrame(() => document.body.classList.add('is-ready'));
+
+  /* ---------- Pointer state (smoothed) ---------- */
+  // target = raw pointer, eased = what we render
+  const target = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.42 };
+  const eased  = { ...target };
+  let userMoved = false;
+  let idleT = Math.random() * 1000;
+
+  function onMove(e) {
+    userMoved = true;
+    target.x = e.clientX;
+    target.y = e.clientY;
   }
+  if (finePointer) window.addEventListener('mousemove', onMove, { passive: true });
 
-  init() {
-    this.setupMouseTracking();
-    this.setupEmbers();
-    this.setupResize();
-    this.startAnimation();
-  }
-
-  setupMouseTracking() {
+  /* ---------- Custom cursor ---------- */
+  if (cursor && finePointer) {
     window.addEventListener('mousemove', (e) => {
-      this.userMoved = true;
-      this.setPosition(e.clientX, e.clientY);
+      cursor.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    }, { passive: true });
+
+    const hot = document.querySelectorAll('a, [data-word]');
+    hot.forEach((el) => {
+      el.addEventListener('mouseenter', () => cursor.classList.add('is-hot'));
+      el.addEventListener('mouseleave', () => cursor.classList.remove('is-hot'));
     });
   }
 
-  setPosition(x, y) {
-    const rr = this.root.getBoundingClientRect();
-
-    // Update glow position
-    if (this.glow) {
-      this.glow.style.transform = `translate(${x - rr.left}px, ${y - rr.top}px)`;
-    }
-
-    // Update wordmark mask position
-    if (this.wordmark) {
-      const r = this.wordmark.getBoundingClientRect();
-      const mx = x - r.left;
-      const my = y - r.top;
-      this.wordmark.style.setProperty('--mx', `${mx}px`);
-      this.wordmark.style.setProperty('--my', `${my}px`);
+  /* ---------- Apply light position ---------- */
+  function place(x, y) {
+    const r = root.getBoundingClientRect();
+    if (moon) moon.style.transform = `translate(${x - r.left}px, ${y - r.top}px)`;
+    if (word) {
+      const w = word.getBoundingClientRect();
+      word.style.setProperty('--mx', `${x - w.left}px`);
+      word.style.setProperty('--my', `${y - w.top}px`);
     }
   }
 
-  setupEmbers() {
-    if (!this.canvas) return;
+  /* ---------- Aurora / starfield ---------- */
+  const ctx = canvas ? canvas.getContext('2d') : null;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0;
+  let stars = [];
+  let blobs = [];
 
-    const rr = this.root.getBoundingClientRect();
-    const W = rr.width;
-    const H = rr.height;
-
-    this.canvas.width = W * this.dpr;
-    this.canvas.height = H * dpr;
-    this.ctx?.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-    this.W = W;
-    this.H = H;
-
-    // Create ember particles
-    this.particles = Array.from({ length: 34 }, () => ({
+  function build() {
+    const r = root.getBoundingClientRect();
+    W = r.width; H = r.height;
+    if (canvas) {
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    // Stars — quiet field of points
+    const count = Math.round((W * H) / 14000);
+    stars = Array.from({ length: count }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
-      r: 0.6 + Math.random() * 1.8,
-      vy: 0.15 + Math.random() * 0.5,
-      vx: (Math.random() - 0.5) * 0.25,
-      a: 0.12 + Math.random() * 0.35,
+      r: Math.random() * 1.1 + 0.2,
+      a: Math.random() * 0.5 + 0.1,
       tw: Math.random() * Math.PI * 2,
+      sp: 0.004 + Math.random() * 0.012,
+      drift: (Math.random() - 0.5) * 0.06,
     }));
+    // Aurora blobs — slow colored clouds, drawn very soft
+    blobs = [
+      { x: W * 0.25, y: H * 0.30, r: Math.max(W, H) * 0.42, c: getVar('--aurora-a'), ph: 0 },
+      { x: W * 0.78, y: H * 0.62, r: Math.max(W, H) * 0.38, c: getVar('--aurora-b'), ph: 2 },
+      { x: W * 0.55, y: H * 0.18, r: Math.max(W, H) * 0.30, c: getVar('--ember'),    ph: 4 },
+    ];
   }
 
-  setupResize() {
-    const resize = () => {
-      if (!this.canvas) return;
-
-      const rr = this.root.getBoundingClientRect();
-      const W = rr.width;
-      const H = rr.height;
-
-      this.canvas.width = W * this.dpr;
-      this.canvas.height = H * this.dpr;
-      this.ctx?.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-
-      this.W = W;
-      this.H = H;
-
-      // Reinitialize particles if needed
-      if (this.particles.length === 0) {
-        this.setupEmbers();
-      }
-    };
-
-    window.addEventListener('resize', resize);
-    resize();
+  function getVar(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim() || '#3b6ea5';
   }
 
-  startAnimation() {
-    const tick = () => {
-      // Idle searchlight when no mouse movement
-      if (!this.userMoved && this.wordmark?.isConnected) {
-        const rr = this.root.getBoundingClientRect();
-        const r = this.wordmark.getBoundingClientRect();
-        const cx = r.left + r.width * 0.5;
-        const cy = r.top + r.height * 0.5;
+  function drawAurora(t) {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, W, H);
 
-        const x = cx + Math.cos(this.t) * r.width * 0.34;
-        const y = cy + Math.sin(this.t * 1.3) * r.height * 0.55;
+    // Soft aurora clouds (additive)
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of blobs) {
+      const ox = Math.cos(t * 0.00012 + b.ph) * W * 0.05;
+      const oy = Math.sin(t * 0.00010 + b.ph) * H * 0.05;
+      const g = ctx.createRadialGradient(b.x + ox, b.y + oy, 0, b.x + ox, b.y + oy, b.r);
+      g.addColorStop(0, hexA(b.c, 0.16));
+      g.addColorStop(0.5, hexA(b.c, 0.05));
+      g.addColorStop(1, hexA(b.c, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
 
-        this.setPosition(x, y);
-        this.t += 0.009;
-      }
-
-      // Draw embers
-      if (this.ctx) {
-        this.ctx.clearRect(0, 0, this.W, this.H);
-
-        const glowColor = this.getComputedGlowColor();
-
-        for (const p of this.particles) {
-          p.y -= p.vy;
-          p.x += p.vx;
-          p.tw += 0.04;
-
-          // Wrap particles
-          if (p.y < -10) {
-            p.y = this.H + 10;
-            p.x = Math.random() * this.W;
-          }
-
-          const flick = 0.6 + Math.sin(p.tw) * 0.4;
-
-          this.ctx.beginPath();
-          this.ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          this.ctx.fillStyle = glowColor;
-          this.ctx.globalAlpha = p.a * flick;
-          this.ctx.shadowColor = glowColor;
-          this.ctx.shadowBlur = 8;
-          this.ctx.fill();
-        }
-
-        this.ctx.globalAlpha = 1;
-        this.ctx.shadowBlur = 0;
-      }
-
-      requestAnimationFrame(tick);
-    };
-
-    tick();
+    // Stars (twinkle + slow upward drift)
+    ctx.globalCompositeOperation = 'source-over';
+    for (const s of stars) {
+      s.tw += s.sp;
+      s.y -= s.drift;
+      if (s.y < -2) s.y = H + 2;
+      const tw = 0.55 + Math.sin(s.tw) * 0.45;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(230,238,255,${s.a * tw})`;
+      ctx.fill();
+    }
   }
 
-  getComputedGlowColor() {
-    const computedStyle = getComputedStyle(this.root);
-    return computedStyle.getPropertyValue('--glow').trim() || '#38e8ff';
+  // hex (#rrggbb) -> rgba()
+  function hexA(hex, a) {
+    let h = hex.replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
-}
 
-// Initialize when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    new LoboStudio();
-  });
-} else {
-  new LoboStudio();
-}
+  /* ---------- Main loop ---------- */
+  function frame(t) {
+    // Idle searchlight — drift the beam across the wordmark
+    if (!userMoved && word) {
+      const w = word.getBoundingClientRect();
+      const cx = w.left + w.width * 0.45;
+      const cy = w.top + w.height * 0.5;
+      idleT += 0.006;
+      target.x = cx + Math.cos(idleT) * w.width * 0.36;
+      target.y = cy + Math.sin(idleT * 1.4) * w.height * 0.5;
+    }
+
+    // Ease the rendered light toward the target
+    eased.x += (target.x - eased.x) * 0.12;
+    eased.y += (target.y - eased.y) * 0.12;
+    place(eased.x, eased.y);
+
+    if (!reduceMotion) drawAurora(t);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- Boot ---------- */
+  let resizeRaf;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(build);
+  }, { passive: true });
+
+  build();
+  if (reduceMotion && ctx) drawAurora(0); // single static frame
+  requestAnimationFrame(frame);
+})();
